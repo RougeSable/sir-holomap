@@ -55,6 +55,24 @@ namespace SirHolomap
             get { return typeof(MyRenderProxy).GetMethod("UpdateRenderEnvironment", BindingFlags.Public | BindingFlags.Static); }
         }
 
+        // Pose un préfixe sur une méthode du jeu. Une méthode introuvable ou un correctif que
+        // Harmony refuse (paramètres changés) lève une faute qui nomme la méthode.
+        public static void Poser(Harmony harmony, MethodBase cible, string nom, MethodInfo prefixe)
+        {
+            if (cible == null)
+                throw new InvalidOperationException(nom + " : méthode introuvable dans le jeu");
+            if (prefixe == null)
+                throw new InvalidOperationException(nom + " : correctif introuvable dans le greffon");
+            try
+            {
+                harmony.Patch(cible, prefix: new HarmonyMethod(prefixe));
+            }
+            catch (Exception ex)
+            {
+                throw new InvalidOperationException(nom + " : accroche refusée (" + ex.Message + ")", ex);
+            }
+        }
+
         // Les propriétaires d'une étape autres que nous.
         public static List<string> OtherOwners(MethodBase method, string ownId)
         {

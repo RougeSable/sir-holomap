@@ -211,6 +211,24 @@ du dossier `Bin64` du jeu (voir `Directory.Build.props.example`) :
 
     dotnet build sir-holomap.csproj
 
-Les tests couvrent la logique pure du greffon et tournent sans le jeu :
+Les tests couvrent la logique pure du greffon, et un banc des crochets qui pose les accroches
+du greffon sur le jeu installé :
 
     dotnet test tests/tests.csproj
+
+## Savoir le jour même d'une mise à jour du jeu si le greffon tient encore
+
+Quand le jeu change, une fonction du jeu à laquelle Sir Holomap s'accroche (la caméra de
+rendu, la lumière) peut disparaître ou changer. Le banc `CrochetsDuJeuTests` pose toutes
+les accroches du greffon par Harmony, exactement comme au chargement dans le jeu, contre les
+bibliothèques du jeu installé, sans lancer le jeu, puis les retire. Le dossier du jeu est
+celui de la variable d'environnement `SE_BIN64` (le dossier `Bin64`). Une accroche qui ne se
+pose pas (méthode introuvable, paramètres changés, accroche refusée) fait échouer le banc avec
+un message qui nomme la méthode du jeu.
+
+    dotnet test tests/tests.csproj --filter FullyQualifiedName~CrochetsDuJeuTests
+
+Si la variable d'environnement `SIR_ACCROCHES_RELEVEES` est posée, le banc écrit dans ce
+fichier une ligne par méthode du jeu accrochée, triées, sans doublon, au format du relevé
+`greffes.txt` de Sir Correctifs Torch : `<nom du greffon>;<Type.FullName>.<méthode>(<types des
+paramètres>)`. Le studio repasse ce banc à chaque mise à jour du jeu installé.

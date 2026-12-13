@@ -111,7 +111,10 @@ namespace SirHolomap
         // Deux greffons ne se disputent jamais la même étape du jeu : si un autre
         // tient déjà la caméra ou la lumière, la carte n'y touche pas
         // et le dit.
-        private void Hook()
+        //
+        // Interne : le banc des crochets (tests) pose les accroches par ce même chemin,
+        // comme au chargement, sans lancer le jeu.
+        internal void Hook()
         {
             m_harmony = new Harmony(Id);
             var camera = RenderHooks.CameraMethod;
@@ -132,7 +135,7 @@ namespace SirHolomap
                 }
                 else
                 {
-                    m_harmony.Patch(camera, prefix: new HarmonyMethod(typeof(RenderHooks).GetMethod("CameraPrefix")));
+                    RenderHooks.Poser(m_harmony, camera, RenderHooks.CameraStep, typeof(RenderHooks).GetMethod("CameraPrefix"));
                     RenderHooks.CameraAvailable = true;
                 }
             }
@@ -151,8 +154,15 @@ namespace SirHolomap
                 Log(RenderHooks.LightStep + " est déjà modifiée par " + names + " : la carte s'efface, le globe garde la lumière du jeu");
                 return;
             }
-            m_harmony.Patch(light, prefix: new HarmonyMethod(typeof(RenderHooks).GetMethod("LightPrefix")));
+            RenderHooks.Poser(m_harmony, light, RenderHooks.LightStep, typeof(RenderHooks).GetMethod("LightPrefix"));
             RenderHooks.LightAvailable = true;
+        }
+
+        // Retire nos accroches, seulement les nôtres, jamais celles d'un autre greffon.
+        internal void Unhook()
+        {
+            if (m_harmony != null)
+                m_harmony.UnpatchAll(Id);
         }
 
         private void CheckCoexistence()
@@ -394,8 +404,7 @@ namespace SirHolomap
                     m_servers.Stop();
                 GameTextures.DestroyAll();
                 // Seulement nos correctifs, jamais ceux d'un autre.
-                if (m_harmony != null)
-                    m_harmony.UnpatchAll(Id);
+                Unhook();
             }
             catch (Exception e)
             {
